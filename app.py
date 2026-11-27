@@ -1,0 +1,253 @@
+"""나에게 맞는 취미 찾기 | 설치: python -m pip install streamlit
+실행: python -m streamlit run app.py
+"""
+from typing import NamedTuple
+
+import streamlit as st
+
+
+# Q5·Q6은 5점 중요도 라디오, 나머지는 두 선택지 사이의 슬라이더다.
+class Question(NamedTuple):
+    title: str
+    left: str
+    right: str
+
+
+QUESTIONS = [
+    Question("평소 취미 시간을 어디에서 보내고 싶나요?", "🏠 편안한 실내", "🌳 탁 트인 야외"),
+    Question("취미를 즐길 때 어느 쪽이 더 좋은가요?", "🎧 혼자 내 속도로", "👥 함께 즐기기"),
+    Question("어떤 활동을 하면 기분 전환이 잘 되나요?", "📖 앉아서 집중하기", "🏃 몸을 움직이기"),
+    Question("취미를 할 때 어떤 방식이 편한가요?", "📋 순서대로 하기", "🎨 자유롭게 바꾸기"),
+    Question("💰 취미를 고를 때, 시작 비용이 적게 드는 게 얼마나 중요한가요?", "전혀 중요하지 않아요", "매우 중요해요"),
+    Question("⏱️ 짧은 시간만 내도 즐길 수 있다는 점이 얼마나 중요한가요?", "전혀 중요하지 않아요", "매우 중요해요"),
+    Question("토요일 오후, 같은 책을 읽는다면 어디에 자리를 잡을까요?", "☕ 아늑한 북카페", "🌳 공원 벤치"),
+    Question("해보고 싶던 취미 체험을 발견했어요. 어떻게 신청할까요?", "🙋 혼자 신청", "👥 친구와 신청"),
+    Question("오랜만에 공원에 왔어요. 어느 쪽이 끌리나요?", "🎨 풍경 그리기", "🚶 산책로 걷기"),
+    Question("도예 체험에서 머그잔을 만들어요. 어떻게 시작할까요?", "📋 예시 따라 만들기", "🏺 자유롭게 만들기"),
+]
+
+
+class Axis(NamedTuple):
+    name: str
+    left: str
+    right: str
+    letters: str
+    preference: int
+    situation: int
+
+
+AXES = [
+    Axis("장소", "실내", "야외", "IO", 1, 7),
+    Axis("동행", "혼자", "함께", "ST", 2, 8),
+    Axis("활동량", "차분함", "활동적", "CA", 3, 9),
+    Axis("진행 방식", "정해진 방식", "자유로운 방식", "GF", 4, 10),
+]
+
+
+# 유형별 이름, 소개, 추천 취미, 비용·시간을 고려한 첫 활동을 한곳에서 편집한다.
+class Profile(NamedTuple):
+    name: str
+    description: str
+    hobbies: tuple[str, str, str]
+    budget_tip: str
+    short_tip: str
+
+
+PROFILES = {
+    "ISAG": Profile("루틴 수련가", "내 속도로 연습한 동작이 어제보다 자연스러워지는 순간을 즐겨요.",
+                    ("영상 필라테스", "K팝 안무 연습", "실내 클라이밍"), "무료 안무 영상으로 좋아하는 곡의 후렴을 골라보세요.", "필라테스 동작 하나를 골라 10분만 연습해 보세요."),
+    "ISAF": Profile("마이페이스 운동가", "운동량과 속도를 그날의 컨디션에 맞춰 정할 때 즐거워요.",
+                    ("헬스장 자유 운동", "실내 자유수영", "실내 자전거"), "장기 등록 전 가까운 공공 체육시설의 일일 이용료를 확인해 보세요.", "실내 자전거나 가까운 운동 기구 하나로 15분만 움직여 보세요."),
+    "ISCG": Profile("차근차근 장인", "순서대로 손을 움직여 내 앞에 완성품이 놓이는 과정을 즐겨요.",
+                    ("홈베이킹", "도안 뜨개질", "레고 조립"), "집에 있는 조립 블록과 설명서로 작은 모형을 다시 만들어 보세요.", "작은 뜨개 도안을 골라 오늘은 첫 두 줄만 떠 보세요."),
+    "ISCF": Profile("방구석 창작자", "혼자 있는 조용한 시간에 빈 페이지를 내 취향으로 채우는 편이에요.",
+                    ("다이어리 꾸미기", "디지털 드로잉", "에세이 쓰기"), "휴대폰 메모장에 오늘 기억하고 싶은 장면 한 가지를 적어보세요.", "10분 동안 오늘의 일상을 세 문장으로 써 보세요."),
+    "ITAG": Profile("코트의 승부사", "친구와 공을 주고받고 서로의 차례를 응원할 때 힘이 나요.",
+                    ("배드민턴 복식", "탁구", "볼링"), "학교 체육관에서 라켓 대여가 가능한지 확인해 보세요.", "친구와 탁구 한 게임이나 15분 랠리를 즐겨보세요."),
+    "ITAF": Profile("자유로운 플레이메이트", "친구와 함께 움직이면서 그날의 분위기에 맞춰 활동을 바꾸는 걸 좋아해요.",
+                    ("실내 롤러스케이트", "친구와 자유수영", "함께 춤추기"), "집에서 친구와 플레이리스트 한 곡에 맞춰 춤춰 보세요.", "친구와 노래 두 곡을 고르고 곡이 끝날 때까지만 춤춰 보세요."),
+    "ITCG": Profile("테이블 전략가", "같은 규칙이나 단서를 두고 서로 아이디어를 주고받을 때 더 몰입해요.",
+                    ("보드게임 모임", "방탈출 카페", "체스"), "갖고 있는 보드게임이나 무료 체스 앱으로 친구와 한 판 해보세요.", "시간을 10분씩 정해서 친구와 체스를 한 판 둬 보세요."),
+    "ITCF": Profile("취향 수집가", "같은 작품이나 재료를 두고 친구와 서로 다른 감상을 나누는 시간이 즐거워요.",
+                    ("영화 감상 모임", "자유 도예", "친구와 다이어리 꾸미기"), "이미 본 영화 한 편을 골라 친구와 마음에 든 장면을 나눠 보세요.", "짧은 영화 한 편을 보고 가장 기억나는 장면을 이야기해 보세요."),
+    "OSAG": Profile("코스 완주자", "내가 정한 거리나 목적지에 내 힘으로 도착할 때 뿌듯해요.",
+                    ("러닝", "등산 코스 완주", "자전거길 라이딩"), "평소 신는 운동화로 집 근처 무료 산책로부터 시작해 보세요.", "왕복 15분짜리 코스를 정해 가볍게 달려보세요."),
+    "OSAF": Profile("골목 탐험가", "혼자 길을 걷다 처음 보는 골목을 만나면 슬쩍 방향을 틀어보고 싶어져요.",
+                    ("골목 사진 산책", "자유 코스 자전거 타기", "동네 시장 탐방"), "휴대폰 카메라로 동네에서 마음에 든 간판을 찍어보세요.", "집 근처를 15분 걷고 풍경 사진 한 장을 남겨보세요."),
+    "OSCG": Profile("계절 기록가", "같은 곳을 꾸준히 살피며 새잎이나 계절별 별자리처럼 작은 변화를 발견하는 걸 즐겨요.",
+                    ("텃밭 가꾸기", "별자리 관측", "조류 관찰"), "동네 공원에서 새를 한 마리 관찰하고 도서관 도감에서 찾아보세요.", "10분 동안 같은 자리에서 보이는 새의 색과 특징을 기록해 보세요."),
+    "OSCF": Profile("풍경 수집가", "좋은 풍경을 만나면 한곳에 머물러 읽고, 그리고, 찍는 여유를 즐겨요.",
+                    ("공원 독서", "야외 스케치", "풍경 사진"), "읽던 책이나 종이와 연필을 들고 가까운 벤치로 가보세요.", "15분 동안 눈앞의 풍경에서 눈에 띄는 것 하나를 그려보세요."),
+    "OTAG": Profile("필드 플레이어", "잘 맞은 패스 하나, 함께 따낸 한 점에서 에너지를 얻어요.",
+                    ("풋살", "야외 농구", "테니스 복식"), "친구가 가진 공으로 무료 개방 코트에서 농구를 시작해 보세요.", "친구들과 야외 코트에서 먼저 다섯 골을 넣는 짧은 경기를 해보세요."),
+    "OTAF": Profile("주말 원정대", "친구의 ‘저쪽도 가볼까?’ 한마디가 반가워요. 걸으며 다음 목적지를 고르는 편이에요.",
+                    ("당일치기 도보 여행", "강변 자전거 나들이", "전통시장 탐방"), "교통비가 들지 않는 동네 시장을 친구와 걸어보세요.", "친구와 20분만 정해 두고 안 가본 길로 걸어보세요."),
+    "OTCG": Profile("현장 관람가", "경기 흐름을 읽고 옆 사람과 결정적인 순간을 함께 즐기는 취미가 잘 맞아요.",
+                    ("야구장 직관", "축구장 직관", "야외 체스 모임"), "학교 운동장에서 무료로 관람할 수 있는 경기를 찾아보세요.", "가까운 운동장에서 친구와 15분 동안 한 선수의 움직임을 따라가 보세요."),
+    "OTCF": Profile("피크닉 메이트", "좋은 사람과 앉기 좋은 자리만 있으면 오후가 금방 지나가요.",
+                    ("공원 피크닉", "야외 버스킹 관람", "돗자리 독서 모임"), "집에서 간식과 물을 챙겨 가까운 공원에서 만나보세요.", "20분만 돗자리를 펴고 각자 가져온 책의 한 문장을 나눠 보세요."),
+}
+
+
+def analyze(answers):
+    """축별 합계는 2~9의 정수. 중앙인 5.5점이 나올 수 없어 동점이 없다."""
+    letters = []
+    gauges = []
+    for axis in AXES:
+        total = answers[axis.preference] + answers[axis.situation]
+        letters.append(axis.letters[0] if total <= 5 else axis.letters[1])
+        right_percent = round((total - 2) / 7 * 100)
+        gauges.append((axis, right_percent))
+    return "".join(letters), gauges
+
+
+# 레이아웃과 입력은 기본 위젯을 사용하고 카드의 색상과 게이지만 CSS로 꾸민다.
+STYLE = """
+<style>
+.stApp {background: linear-gradient(155deg,#d9f1ff 0%,#f5fbff 55%,#edf8ff 100%); color:#163750;}
+[data-testid="stMainBlockContainer"] {max-width:48rem; padding-top:3.3rem;}
+.st-key-question_card, .st-key-result_card, .st-key-graph_card {
+    background:#fff; color:#163750; padding:clamp(1rem,4vw,2rem);
+    border:1px solid #b8ddef; border-radius:20px; box-shadow:0 8px 26px #194f7310;
+}
+.stApp h1, .stApp h2, .stApp h3 {color:#133e5b;}
+.st-key-question_card p, .st-key-result_card p, .st-key-graph_card p {color:#1e4057;}
+.stApp button[kind="primary"] {background:#176b9a; color:white; border-color:#176b9a;}
+.stApp button[kind="primary"] p {color:white;}
+.stApp button[kind="secondary"] {background:white; color:#214c65; border-color:#a9d3e8;}
+.stApp [data-testid="stProgress"] [role="progressbar"] > div {background:#1984b7;}
+/* 기본 라디오의 키보드 조작을 살리고 숫자 자체를 누를 수 있는 원으로 표시한다. */
+.scale-ends {display:flex; justify-content:space-between; gap:1rem; align-items:flex-end;
+    font-weight:650; color:#164965; font-size:1rem; line-height:1.45;}
+.scale-ends span {max-width:48%; word-break:keep-all;}
+.scale-ends span:last-child {text-align:right;}
+.st-key-question_card [role="radiogroup"] {
+    display:flex; flex-direction:row; flex-wrap:nowrap; justify-content:space-between;
+    width:100%; gap:.2rem; padding:.3rem 0;
+}
+.st-key-question_card [role="radiogroup"] label {
+    position:relative; display:grid; place-items:center; border:2px solid #86bcd7;
+    border-radius:50%; width:clamp(44px,9vw,48px); height:clamp(44px,9vw,48px);
+    padding:0; margin:0; background:white; cursor:pointer;
+}
+.st-key-question_card [role="radiogroup"] label > div:has([data-testid="stMarkdownContainer"]) {
+    display:grid; place-items:center; padding:0; margin:0;
+}
+.st-key-question_card [role="radiogroup"] label div:has(+ [data-testid="stMarkdownContainer"]) {
+    display:none;
+}
+.st-key-question_card [role="radiogroup"] label [data-testid="stMarkdownContainer"] {
+    padding:0; margin:0;
+}
+.st-key-question_card [role="radiogroup"] label:has(input:checked) {
+    border-color:#125c88; background:#176b9a;
+}
+.st-key-question_card [role="radiogroup"] label:has(input:checked) p {color:white; font-weight:700;}
+.st-key-question_card [role="radiogroup"] label:focus-within {outline:3px solid #408ec1; outline-offset:2px;}
+.gauge {margin:.55rem 0 1rem;}
+.gauge-labels {display:flex; justify-content:space-between; gap:1em; font-size:.94rem;}
+.track {display:flex; position:relative; height:13px; margin-top:.4rem;
+        border-radius:8px; overflow:hidden; background:#2779a5;}
+.track:after {content:""; position:absolute; left:50%; height:100%; border-left:2px solid white;}
+.track span {background:#a4dbf6;}
+</style>
+"""
+
+
+def show_question(number):
+    question = QUESTIONS[number - 1]
+    answers = st.session_state.answers
+    with st.container(key="question_card"):
+        section = "이번 주말의 선택" if number >= 7 else ("시작 조건" if number >= 5 else "평소의 취미 선호")
+        st.caption(f"질문 {number} / {len(QUESTIONS)} · {section}")
+        st.subheader(question.title)
+        widget_key = f"response_{number}"
+        saved = answers.get(number)
+        # 같은 행의 왼쪽·오른쪽 라벨을 실제 조작부 바로 위에 표시한다.
+        st.markdown(
+            f'<div class="scale-ends"><span>{question.left}</span>'
+            f'<span>{question.right}</span></div>',
+            unsafe_allow_html=True,
+        )
+        if number in (5, 6):
+            value = st.radio(
+                question.title, [1, 2, 3, 4, 5], horizontal=True,
+                index=None if saved is None else saved - 1,
+                key=widget_key, label_visibility="collapsed",
+            )
+        else:
+            maximum = 5 if number <= 4 else 4
+            value = st.slider(
+                question.title, 1, maximum, value=saved if saved is not None else (3 if maximum == 5 else 2),
+                key=widget_key, label_visibility="collapsed",
+            )
+            if maximum == 5:
+                st.caption("가까운 쪽으로 옮겨주세요. 가운데는 두 쪽이 비슷하다는 뜻이에요.")
+            else:
+                st.caption("가까운 쪽으로 옮겨주세요. 끝에 가까울수록 선호가 강해요.")
+
+        previous, forward = st.columns([1, 2])
+        if previous.button("이전", disabled=number == 1):
+            st.session_state.number -= 1
+            st.rerun()
+        label = "답변 저장하고 결과 보기" if number == len(QUESTIONS) else "답변 저장하고 다음으로"
+        if forward.button(label, type="primary", disabled=value is None):
+            # 위젯의 임시 값과 확정 답변을 분리해 기본값이 미리 응답 수에 포함되지 않게 한다.
+            answers[number] = value
+            st.session_state.number += 1
+            st.rerun()
+
+
+def show_result(answers):
+    code, gauges = analyze(answers)
+    profile = PROFILES[code]
+    with st.container(key="result_card"):
+        st.caption("나의 취미 유형")
+        st.header(f"{code} · {profile.name}")
+        st.write(profile.description)
+        st.subheader("추천 취미 3가지")
+        for hobby in profile.hobbies:
+            st.markdown(f"- **{hobby}**")
+        if answers[5] >= 4:
+            st.markdown(f"**비용을 아끼려면**　{profile.budget_tip}")
+        if answers[6] >= 4:
+            st.markdown(f"**짧게 즐기려면**　{profile.short_tip}")
+
+    with st.container(key="graph_card"):
+        st.subheader("나의 네 가지 성향")
+        st.caption("막대의 흰 선은 중앙이에요. 양쪽 숫자는 이번 응답을 환산한 비율이에요.")
+        for axis, right in gauges:
+            left = 100 - right
+            # 고정된 항목명과 계산된 정수만 HTML에 넣는다. 색 외에도 수치를 표시한다.
+            st.markdown(f"""
+<div class="gauge"><strong>{axis.name}</strong>
+<div class="gauge-labels"><span>{axis.left} {left}%</span><span>{axis.right} {right}%</span></div>
+<div class="track" aria-hidden="true"><span style="width:{left}%"></span></div></div>
+""", unsafe_allow_html=True)
+
+    if st.button("다시 검사하기", type="primary"):
+        # 이 검사에서 만든 값만 초기화한다.
+        st.session_state.answers = {}
+        st.session_state.number = 1
+        for number in range(1, len(QUESTIONS) + 1):
+            st.session_state.pop(f"response_{number}", None)
+        st.rerun()
+
+
+def main():
+    st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.title("나에게 맞는 취미 찾기")
+    st.session_state.setdefault("number", 1)
+    st.session_state.setdefault("answers", {})
+    total = len(QUESTIONS)
+    completed = len(st.session_state.answers)
+    st.progress(completed / total, text=f"응답 완료 {completed}/{total} · {completed * 100 // total}%")
+    if st.session_state.number <= total:
+        show_question(st.session_state.number)
+    else:
+        show_result(st.session_state.answers)
+
+
+if __name__ == "__main__":
+    main()
