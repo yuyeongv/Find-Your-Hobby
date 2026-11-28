@@ -433,11 +433,6 @@ def show_result(answers):
             st.session_state.pop(f"response_{number}", None)
         st.rerun()
 
-
-def main():
-    st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
-    st.markdown(STYLE, unsafe_allow_html=True)
-    st.title("나에게 맞는 취미 찾기")
 def main():
     st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
     st.markdown(STYLE, unsafe_allow_html=True)
