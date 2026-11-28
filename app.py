@@ -467,16 +467,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    st.session_state.setdefault("number", 1)
-    st.session_state.setdefault("answers", {})
-    total = len(QUESTIONS)
-    completed = len(st.session_state.answers)
-    st.progress(completed / total, text=f"응답 완료 {completed}/{total} · {completed * 100 // total}%")
-    if st.session_state.number <= total:
-        show_question(st.session_state.number)
-    else:
-        show_result(st.session_state.answers)
-
-
-if __name__ == "__main__":
-    main()
