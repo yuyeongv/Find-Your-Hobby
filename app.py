@@ -438,7 +438,12 @@ def main():
     st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
     st.markdown(STYLE, unsafe_allow_html=True)
     st.title("나에게 맞는 취미 찾기")
-     if not st.session_state.get("authenticated", False):
+def main():
+    st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.title("나에게 맞는 취미 찾기")
+
+    if not st.session_state.get("authenticated", False):
         with st.form("login_form"):
             password = st.text_input("접속 비밀번호를 입력하세요", type="password")
             submitted = st.form_submit_button("입장하기")
@@ -451,6 +456,22 @@ def main():
                 st.error("비밀번호가 일치하지 않습니다.")
 
         st.stop()
+
+    st.session_state.setdefault("number", 1)
+    st.session_state.setdefault("answers", {})
+
+    total = len(QUESTIONS)
+    completed = len(st.session_state.answers)
+    st.progress(completed / total, text=f"응답 완료 {completed}/{total} · {completed * 100 // total}%")
+
+    if st.session_state.number <= total:
+        show_question(st.session_state.number)
+    else:
+        show_result(st.session_state.answers)
+
+
+if __name__ == "__main__":
+    main()
     st.session_state.setdefault("number", 1)
     st.session_state.setdefault("answers", {})
     total = len(QUESTIONS)
