@@ -438,6 +438,19 @@ def main():
     st.set_page_config(page_title="나에게 맞는 취미 찾기", page_icon="🧭", layout="centered")
     st.markdown(STYLE, unsafe_allow_html=True)
     st.title("나에게 맞는 취미 찾기")
+     if not st.session_state.get("authenticated", False):
+        with st.form("login_form"):
+            password = st.text_input("접속 비밀번호를 입력하세요", type="password")
+            submitted = st.form_submit_button("입장하기")
+
+        if submitted:
+            if password == st.secrets["app_password"]:
+                st.session_state["authenticated"] = True
+                st.rerun()
+            else:
+                st.error("비밀번호가 일치하지 않습니다.")
+
+        st.stop()
     st.session_state.setdefault("number", 1)
     st.session_state.setdefault("answers", {})
     total = len(QUESTIONS)
